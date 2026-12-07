@@ -25,6 +25,7 @@ input:focus{outline:2px solid var(--bl);outline-offset:-1px}
 .it{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-bottom:1px solid var(--ln);background:transparent;color:var(--fg);font:inherit;cursor:pointer;text-align:left}
 .it:hover,.it:focus{background:var(--pn);outline:0}.it img,.ph2{width:36px;height:36px;object-fit:contain;image-rendering:pixelated;flex:none}.it b{flex:1}.it .chip{margin:0 0 0 4px;padding:1px 8px}
 .fc{margin-top:18px;border-top:1px solid var(--ln);padding-top:14px}.fh{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:6px}.fh input{width:86px;text-align:center;padding:6px 8px}
+.t0{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.t0 h1{margin:0}.vc{font-size:12px;color:var(--mu);white-space:nowrap}.vc:empty{display:none}.vc b{color:var(--fg)}
 .by{text-align:right;font-size:11px;color:var(--mu);margin:-10px 2px 12px}
 .dtl{margin-top:12px;border:1px dashed var(--ln);border-radius:10px;padding:8px 12px}.dtl summary{cursor:pointer;font-weight:600;font-size:14px}.dtl summary small{color:var(--mu);font-weight:400}
 .tb2{display:grid;grid-template-columns:62px repeat(2,1fr);gap:8px;align-items:center;margin-top:10px}.tb2 .hd{font-size:12px;color:var(--mu);text-align:center}.tb2 .rl{font-weight:700;font-size:13px}.tb2 .stp button{width:26px;font-size:15px}.tb2 input{padding:9px 4px}
@@ -47,7 +48,7 @@ ol.ev{margin:16px 0 0;padding-left:22px;color:var(--mu)}ol.ev li{margin:3px 0}ol
 .trk .mk{position:absolute;top:-3px;width:2px;height:14px;background:var(--mu)}.trk .dt{position:absolute;top:-3px;width:14px;height:14px;border-radius:50%;margin-left:-7px;border:2px solid var(--pn);background:var(--gr)}.trk .dt.lo{background:var(--rd)}
 .pl{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:13px;background:var(--pn2)}.pl.ok{color:var(--gr)}.pl.lo{color:var(--rd)}.cap{font-size:12.5px;color:var(--mu);margin-top:10px}
 </style></head><body><main>
-<h1>프레쉬 환각 계산기</h1><div class="by">제작자 : 개미</div>
+<div class="t0"><h1>프레쉬 환각 계산기</h1><div class="vc" id="vc"></div></div><div class="by">제작자 : 개미</div>
 <div class="top">
  <div class="pn"><div class="sr"><input id="pet" placeholder="펫 이름 검색 (초성도 가능: ㅂㄱㄴ)" autocomplete="off"></div>
   <div class="hint" id="hint"></div>
@@ -182,4 +183,11 @@ $("go").addEventListener("click",()=>{const out=$("out");if(!P){out.hidden=false
    +'<div class="stw"><table class="st"><thead><tr><th>능력치</th><th>현재</th><th>S급 정석</th><th>S급 보통 범위 내 위치</th><th>최상 베이스</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
    +'<div class="cap">막대의 색칠 구간이 S급 개체의 90%가 들어오는 범위, 세로선이 정석, 점이 내 펫이에요.'+''+'</div><div class="fc"><div class="fh">Lv<input id="fl" type="number" inputmode="numeric" min="2" max="140" value="'+(window.FT||140)+'"> 예상 스탯</div><div class="stw" id="fcb"></div></div>';
   window.LAST={r,cv,L,P};renderFc()});
+
+(async()=>{/* 누적 접속자 수: 브라우저당 한 번만 +1 (실패하면 조용히 숨김) */
+  const el=$("vc"),U="https://abacus.jasoncameron.dev/",K="fresh-hwangak-ant/visitors";let seen=false;
+  try{seen=localStorage.getItem("fhc_seen")==="1"}catch(e){}
+  try{const r=await fetch(U+(seen?"get/":"hit/")+K);if(!r.ok)throw 0;const d=await r.json(),v=Number(d.value);if(!isFinite(v))throw 0;
+    el.innerHTML="누적 접속자 <b>"+v.toLocaleString("ko-KR")+"</b>명";if(!seen)try{localStorage.setItem("fhc_seen","1")}catch(e){}}catch(e){el.textContent=""}
+})();
 </script></body></html>
