@@ -137,8 +137,24 @@ const CH="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ",JU="ㅏㅐ�
 const hg=c=>{const n=c.charCodeAt(0)-44032;return n>=0&&n<=11171?n:-1};
 const dec=s=>[...s].map(c=>{const n=hg(c);return n<0?c:CH[Math.floor(n/588)]+JU[Math.floor(n%588/28)]+JO[n%28]}).join("");
 const ini=s=>[...s].map(c=>{const n=hg(c);return n<0?c:CH[Math.floor(n/588)]}).join("");
-function find(q){q=q.replace(/\s/g,"");if(!q)return[];const dq=dec(q),isI=/^[ㄱ-ㅎ]+$/.test(q),w=n=>{const x=n.replace(/\s/g,"");return dec(x).startsWith(dq)||(isI&&ini(x).startsWith(q))?0:1};
-  return names.filter(n=>{const x=n.replace(/\s/g,"");return x.includes(q)||dec(x).includes(dq)||(isI&&ini(x).includes(q))}).sort((a,b)=>w(a)-w(b)||a.localeCompare(b,"ko"))}
+const CJ={ㄳ:"ㄱㅅ",ㄵ:"ㄴㅈ",ㄶ:"ㄴㅎ",ㄺ:"ㄹㄱ",ㄻ:"ㄹㅁ",ㄼ:"ㄹㅂ",ㄽ:"ㄹㅅ",ㄾ:"ㄹㅌ",ㄿ:"ㄹㅍ",ㅀ:"ㄹㅎ",ㅄ:"ㅂㅅ"},VJ={ㅘ:"ㅗㅏ",ㅙ:"ㅗㅐ",ㅚ:"ㅗㅣ",ㅝ:"ㅜㅓ",ㅞ:"ㅜㅔ",ㅟ:"ㅜㅣ",ㅢ:"ㅡㅣ"};
+/* 한글 한 글자를 초성/중성/종성(겹받침은 낱자로 쪼갬)으로 분해 */
+const sx=ch=>{const n=hg(ch);if(n<0)return null;const j0=JU[Math.floor(n%588/28)],f0=JO[n%28];return{ch,c:CH[Math.floor(n/588)],j:[...(VJ[j0]||j0)],f:[...(CJ[f0]||f0)]}};
+/* 검색어를 단위로 분해: 겹자음(ㄼ→ㄹㅂ)은 둘로 나눔 */
+function qu(q){const u=[];for(const ch of q){if(CJ[ch])for(const k of CJ[ch])u.push({t:"I",c:k});else if(/[ㄱ-ㅎ]/.test(ch))u.push({t:"I",c:ch});else{const s=sx(ch);u.push(s?{t:"S",...s}:{t:"O",ch})}}return u}
+const eqA=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]),preA=(a,b)=>a.length<=b.length&&a.every((x,i)=>x===b[i]);
+function mt(ns,U,ni,qi){if(qi===U.length)return true;if(ni>=ns.length)return false;const u=U[qi],s=ns[ni],last=qi===U.length-1;
+  if(u.t==="I")return s.c===u.c&&mt(ns,U,ni+1,qi+1);
+  if(u.t==="O")return s.ch===u.ch&&mt(ns,U,ni+1,qi+1);
+  if(s.c===u.c){const A=[...u.j,...u.f],B=[...s.j,...s.f];if((last?preA(A,B):eqA(A,B))&&mt(ns,U,ni+1,qi+1))return true;
+    /* 리ㅂㄴ → 립ㄴ 처럼 받침으로 붙은 자음이 다음 글자의 초성인 경우 */
+    if(u.f.length&&eqA(u.j,s.j)&&!s.f.length&&u.f.every((c,k)=>ns[ni+1+k]&&ns[ni+1+k].c===c)&&mt(ns,U,ni+1+u.f.length,qi+1))return true}
+  return false}
+function find(q){q=q.replace(/\s/g,"");if(!q)return[];const U=qu(q),r=[];
+  for(const n of names){const ns=[...n.replace(/\s/g,"")].map(ch=>sx(ch)||{ch,c:null,j:[],f:[]});let best=2;
+    for(let i=0;i<ns.length;i++)if(mt(ns,U,i,0)){best=i===0?0:1;break}
+    if(best<2)r.push([best,n])}
+  return r.sort((a,b)=>a[0]-b[0]||a[1].localeCompare(b[1],"ko")).map(x=>x[1])}
 function showList(q){const m=find(q);$("hint").textContent=m.length?"검색 결과 "+m.length+"마리 — 펫을 눌러 선택하세요":"일치하는 펫이 없어요.";
   $("info").innerHTML=m.length?'<div class="lst">'+m.slice(0,80).map(n=>'<button type="button" class="it" data-n="'+n+'">'+(IMG[n]?'<img src="'+IMG[n]+'" alt="">':'<span class="ph2"></span>')+'<b>'+n+'</b>'+(PETS[n][9].match(/[지수화풍]\d+/g)||[]).map(x=>'<span class="chip e'+x[0]+'">'+x[0]+' '+x.slice(1)+'</span>').join("")+'</button>').join("")+'</div>':""}
 $("pet").addEventListener("input",()=>{const v=$("pet").value.trim();if(PETS[v]){pick();return}P=null;if(!v){$("info").innerHTML="";$("hint").textContent="계산 가능한 펫 "+names.length+"마리";return}showList(v)});
