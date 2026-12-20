@@ -113,8 +113,9 @@ async function loadFiles(files){const cs=files.filter(f=>/^CHAT_\d{6}\.txt$/i.te
   const t=[];for(const f of cs)t.push(await readFile(f));return{names:cs.map(f=>f.name),text:t.join("\n")}}
 async function dirFiles(h){const out=[];for await(const[n,e]of h.entries())if(e.kind==="file"&&/^CHAT_\d{6}\.txt$/i.test(n))out.push(await e.getFile());return out}
 const N=a=>a.map(Number);
-function parseLog(text){const B=[],U=new Map(),F=new Map(),E=[];let cur=null,newest="",x;
+function parseLog(text){const B=[],U=new Map(),F=new Map(),E=[];let cur=null,newest="",x,lu=null;
   for(const l of text.split(/\r?\n/)){const m=/^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\]/.exec(l);if(!m)continue;if(m[1]>newest)newest=m[1];const b=l.slice(m[0].length);
+    if(x=/^\[(.+?)\]페트의 레벨이 \[(\d+)\]/.exec(b)){lu={name:x[1],to:+x[2]};continue}
     if(x=/^페트 : (.+?)\((\d+)\), 레벨 : (\d+)/.exec(b)){cur={t:m[1],name:x[1],lv:+x[3]};B.push(cur);E.push({k:'b',t:m[1],b:cur});continue}
     if(/^페트를 검색할 수 없습니다/.test(b)){cur=null;E.push({k:'n',t:m[1]});continue}
     if(x=/^.{1,30}?[：:]\s*\/페트\s*([1-5])\s*$/.exec(b)){E.push({k:'c',t:m[1],slot:+x[1]});continue}
@@ -125,7 +126,7 @@ function parseLog(text){const B=[],U=new Map(),F=new Map(),E=[];let cur=null,new
       if(x=/^에스 : 내구력 ([\d.]+), 공격력 ([\d.]+), 방어력 ([\d.]+), 순발력 ([\d.]+)/.exec(b)){cur.es=[+x[2],+x[3],+x[4],+x[1]];continue}
       if(x=/^등급 : 내구력 (\S+), 공격력 (\S+), 방어력 (\S+), 순발력 (\S+), 전체 (\S+)/.exec(b)){cur.gd=[x[2],x[3],x[4],x[1],x[5]];continue}
       if(x=/^확률 : 일치 (\d+)\/(\d+), 출현 ([\d.]+)%, 우수 확률 ([\d.]+)%, 평균 (\d+)회/.exec(b)){cur.pr={a:+x[1],b:+x[2],ex:x[4],avg:x[5]};continue}}
-    if(x=/^레벨 (\d+) → (\d+)\s+내구력 (\d+)\(\+(\d+)\)\s+공격력 (\d+)\(\+(\d+)\)\s+방어력 (\d+)\(\+(\d+)\)\s+순발력 (\d+)\(\+(\d+)\)/.exec(b)){const a=N(x.slice(1));const ns=[a[4],a[6],a[8],a[2]],g=[a[5],a[7],a[9],a[3]];U.set(a[1]+"|"+ns.join(),g);F.set(a[0]+"|"+ns.map((v,i)=>v-g[i]).join(),{to:a[1],ns})}}
+    if(x=/^레벨 (\d+) → (\d+)\s+내구력 (\d+)\(\+(\d+)\)\s+공격력 (\d+)\(\+(\d+)\)\s+방어력 (\d+)\(\+(\d+)\)\s+순발력 (\d+)\(\+(\d+)\)/.exec(b)){const a=N(x.slice(1));const ns=[a[4],a[6],a[8],a[2]],g=[a[5],a[7],a[9],a[3]];U.set(a[1]+"|"+ns.join(),g);{const fk=a[0]+"|"+ns.map((v,i)=>v-g[i]).join();if(!F.has(fk))F.set(fk,[]);F.get(fk).push({to:a[1],ns,t:m[1],name:lu&&lu.to===a[1]?lu.name:null})}}}
   return{B,U,F,E,newest}}
 const ms=t=>new Date(t.replace(" ","T")).getTime();
 function assign(E,base,F,pick){const R=[];pick=pick||{};
@@ -152,7 +153,7 @@ function species(b){const c=NAMES.filter(n=>std(n).join()===b.iniS.join()&&sstd(
   if(PETS[b.name])return{sp:b.name,how:c.includes(b.name)?"이름":"이름 (정석값은 다름)",ok:c.includes(b.name),alts:c};
   if(c.length===1)return{sp:c[0],how:"정석 값으로 추정",ok:true,alts:c};
   return{sp:c[0]||null,how:c.length?"후보 "+c.length+"종":"찾지 못함",ok:false,alts:c}}
-function advance(b,F,p){let lv=b.lv,s=b.cur.slice(),f;while(lv<140&&(f=F.get(lv+"|"+s.join()))){lv=f.to;s=f.ns}
+function advance(b,F,p){let lv=b.lv,s=b.cur.slice(),f,cu=b.t;const nx=()=>{const a=F.get(lv+"|"+s.join());return a&&a.find(x=>x.t>=cu&&(!x.name||x.name===b.name))};while(lv<140&&(f=nx())){lv=f.to;s=f.ns;cu=f.t}
   if(lv===b.lv)return b;const o={...b,lv,cur:s,snap:b.lv};o.curS=sstd(p,lv).mean.map(x=>Math.floor(x+1e-9));return o}
 function gains(U,L,cur){const o=[];let lv=L,s=cur.slice();for(let k=0;k<3&&lv>1;k++){const g=U.get(lv+"|"+s.join());if(!g)break;o.push(g);s=s.map((x,i)=>x-g[i]);lv--}return o}
 function forecast(p,r,L,cur,T){const n=T-L,s=sstd(p,T);return NM.map((m,k)=>{const j=IX[k],mean=cur[j]+.5+n*r.mu[j];return{m,mean,std:Math.floor(s.mean[j]+1e-9)}})}
@@ -171,13 +172,14 @@ function card(b,info,res,newest){const L=b.lv,col=!res||!res.r.tot?"var(--mu)":r
   const p=res.r.pS,vd=p>=.8?"S급일 가능성이 매우 높아요":p>=.4?"S급일 수도 있어요":p>=.1?"S급일 가능성이 낮아요":"S급이 아닌 것으로 보여요";
   h+='<div class="row"><svg viewBox="0 0 84 84" class="ring"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--pn2)" stroke-width="9"/><circle cx="42" cy="42" r="34" fill="none" stroke="'+col+'" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+(p*C).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">'+pc(p)+'</text></svg><div><div class="vd" style="color:'+col+'">'+vd+'</div>'
    +'<div class="mut">환각확률 '+b.pr.a+'/'+b.pr.b+' · '+b.pr.ex+'%</div></div></div>';
-  h+='<div><span class="chip">초기 '+[3,0,1,2].map(i=>b.ini[i]).join("/")+'</span>'+(b.gd?'<span class="chip">등급 '+b.gd[4]+(b.snap?' (Lv'+b.snap+' 기준)':'')+'</span>':'')+''+(res.la.length?'<span class="chip">최근 '+res.la.length+'번 레벨업 반영</span>':'')+(b.snap?'':'<span class="chip '+(res.chk2?"ok":"no")+'">정석 '+(res.chk2?"일치":"불일치")+'</span>')+'</div>';
+  h+='<div><span class="chip">초기 '+[3,0,1,2].map(i=>b.ini[i]).join("/")+'</span>'+(b.gd?'<span class="chip">등급 '+b.gd[4]+(b.snap?' (Lv'+b.snap+' 기준)':'')+'</span>':'')+''+(res.la.length?'<span class="chip">최근 '+res.la.length+'번 레벨업 반영</span>':'')+(b.dup?'<span class="chip no">똑같은 펫 '+b.dup+'마리 · 레벨업은 /페트로 다시 확인</span>':'')+(b.snap?'':'<span class="chip '+(res.chk2?"ok":"no")+'">정석 '+(res.chk2?"일치":"불일치")+'</span>')+'</div>';
   const rows=NM.map((m,k)=>{const j=IX[k],d=b.cur[j]-b.curS[j],pk=res.r.pr[k],pdk=res.r.pd[k],bi=pdk.indexOf(Math.max(...pdk)),bg="DCBAS"[bi],bp=pdk[bi];return'<tr><td>'+m+'</td><td>'+fx(b.cur[j])+'<span class="df" style="color:'+dcol(d)+'">'+sg(d)+'</span></td><td><span class="pl '+(bi>=3?"ok":"lo")+'">'+bg+'급'+(bp<.995?' <small>'+Math.round(bp*100)+'%</small>':'')+'</span></td>'+'<td>'+(b.gd?b.gd[j]:'-')+'</td>'+'</tr>'}).join("");
   return h+'<table><thead><tr><th>능력치</th><th>현재 (정석 대비)</th><th>베이스 등급</th>'+'<th>등급</th>'+'</tr></thead><tbody>'+rows+'</tbody></table></div>'}
 async function render(m,U,newest,empty,pending){let h="",sum=[];ST.cards={};empty=empty||{};
+  const dk=b=>b.name+"|"+b.ini+"|"+b.lv+"|"+b.cur,dc={};Object.values(m).forEach(b=>{dc[dk(b)]=(dc[dk(b)]||0)+1});
   for(let s=1;s<=5;s++){const b=m[s];if(!b){h+='<div class="pn cd"><h3><span>'+s+'번 칸</span></h3><p class="empty">'+(empty[s]?"비어 있는 칸이에요.":ST.base?"분석 시작 이후 /페트 "+s+" 입력이 없어요.":"/페트 "+s+" 기록이 없어요.")+'</p></div>';continue}
     let info=species(b);if(ST.manual[s]&&PETS[ST.manual[s]]){info.sp=ST.manual[s];info.how="직접 선택";info.ok=true}
-    let res=null;if(info.sp){const b2=ST.F?advance(b,ST.F,PETS[info.sp]):b;$("stat2").textContent=s+"번 칸 계산 중…";await new Promise(r=>setTimeout(r,20));res=compute(b2,info.sp,U);ST.cards[s]={b:b2,res,sp:info.sp};h+=card(b2,info,res,newest);sum.push({b:b2,res})}else{h+=card(b,info,res,newest);sum.push({b,res})}}
+    let res=null;if(info.sp){const dup=dc[dk(b)]>1,b2=ST.F&&!dup?advance(b,ST.F,PETS[info.sp]):b;b2.dup=dup?dc[dk(b)]:0;$("stat2").textContent=s+"번 칸 계산 중…";await new Promise(r=>setTimeout(r,20));res=compute(b2,info.sp,U);ST.cards[s]={b:b2,res,sp:info.sp};h+=card(b2,info,res,newest);sum.push({b:b2,res})}else{h+=card(b,info,res,newest);sum.push({b,res})}}
   h+=(pending||[]).map(b=>'<div class="pn cd"><h3><span>칸 번호 모름 · '+b.name+' <small>Lv'+b.lv+'</small></span><small>'+b.t.slice(5,16)+'</small></h3><p class="mut" style="margin:8px 0">처음 보는 펫이라 몇 번 칸인지 알 수 없어요. 칸을 골라 주세요.</p><select data-pick="'+b.t+"|"+b.name+"|"+b.lv+'"><option value="">칸 선택</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'">'+n+'번 칸</option>').join("")+'</select></div>').join("");$("cards").innerHTML=h;ST.prev={};for(const s in m)ST.prev[s]=m[s].t+m[s].lv;
   $("sumBox").innerHTML=sum.length?'<div class="pn"><table class="sum"><thead><tr><th>칸</th><th>이름</th><th>레벨</th><th>S급 확률</th><th>판정</th></tr></thead><tbody>'+sum.slice().sort((x,y)=>x.b.slot-y.b.slot).map(o=>{const p=o.res&&o.res.r.tot?o.res.r.pS:null;return'<tr><td>'+o.b.slot+'</td><td>'+o.b.name+'</td><td>'+o.b.lv+'</td><td><b>'+(p==null?"-":pc(p))+'</b></td><td>'+(p==null?"-":p>=.8?"유지":p>=.4?"지켜보기":p>=.1?"가능성 낮음":"정리 고려")+'</td></tr>'}).join("")+'</tbody></table></div>':"";
   $("stat2").textContent=""}
